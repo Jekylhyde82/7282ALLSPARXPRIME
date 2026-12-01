@@ -205,7 +205,7 @@ export async function handleRequest(request, env) {
   if (!limit.success) return json({ error: "rate_limited" }, 429, { ...cors, "retry-after": "60" });
   const contentType = request.headers.get("content-type") || "";
   const mediaType = contentType.split(";")[0].trim().toLowerCase();
-  if (mediaType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(mediaType)) {
+  if (mediaType !== "application/json" && !(mediaType.startsWith("application/") && mediaType.endsWith("+json"))) {
     return json({ error: "unsupported_media_type" }, 415, cors);
   }
   const declared = Number(request.headers.get("content-length") || "0");
