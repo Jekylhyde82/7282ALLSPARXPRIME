@@ -106,10 +106,48 @@ jobs:
           "$RUNNER_TEMP/zizmor" --version
           "$RUNNER_TEMP/zizmor" .github/workflows
 
-      - name: Scan repository history for exposed secrets
+      - name: Scan current tree and full Git history for exposed secrets
+        id: gitleaks
+        continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/path" zricethezav/gitleaks:v8.24.2 detect \
-            --source=/path --no-banner --redact --exit-code 1
+          set -euo pipefail
+          IMAGE="zricethezav/gitleaks@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4"
+          docker run --rm -v "$PWD:/path" "$IMAGE" detect \
+            --source=/path --no-banner --redact --report-format json \
+            --report-path /path/gitleaks-history.json --exit-code 0
+          docker run --rm -v "$PWD:/path" "$IMAGE" detect \
+            --source=/path --no-git --no-banner --redact --report-format json \
+            --report-path /path/gitleaks-current.json --exit-code 0
+          node <<'NODE'
+          const fs = require("node:fs");
+          const summarize = (name) => {
+            const rows = JSON.parse(fs.readFileSync(name, "utf8"));
+            const rules = {};
+            const files = {};
+            for (const row of rows) {
+              rules[row.RuleID] = (rules[row.RuleID] || 0) + 1;
+              files[row.File] = (files[row.File] || 0) + 1;
+            }
+            const topRules = Object.entries(rules).sort((a,b) => b[1]-a[1]).slice(0,20);
+            const topFiles = Object.entries(files).sort((a,b) => b[1]-a[1]).slice(0,30);
+            console.log(JSON.stringify({report:name,count:rows.length,topRules,topFiles}, null, 2));
+            return rows.length;
+          };
+          const history = summarize("gitleaks-history.json");
+          const current = summarize("gitleaks-current.json");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `history_count=${history}\ncurrent_count=${current}\n`);
+          NODE
+
+      - name: Retain redacted Gitleaks reports
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: gitleaks-redacted-reports
+          path: |
+            gitleaks-history.json
+            gitleaks-current.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Run SYPHON security, tamper and fault-path regression suite
         run: pnpm test:syphon
@@ -163,6 +201,24 @@ jobs:
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: dist/syphon-evidence/ci-evidence.json
+
+      - name: Enforce secret scan result
+        if: always()
+        env:
+          HISTORY_COUNT: ${{ steps.gitleaks.outputs.history_count }}
+          CURRENT_COUNT: ${{ steps.gitleaks.outputs.current_count }}
+          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+        run: |
+          if [ "$GITLEAKS_OUTCOME" != "success" ]; then
+            echo "Gitleaks scan failed to complete; refusing release."
+            exit 1
+          fi
+          if [ "${HISTORY_COUNT:-1}" -gt 0 ] || [ "${CURRENT_COUNT:-1}" -gt 0 ]; then
+            echo "Gitleaks findings remain: history=$HISTORY_COUNT current=$CURRENT_COUNT"
+            echo "Review the redacted gitleaks-redacted-reports artifact; do not suppress unverified findings."
+            exit 1
+          fi
+          echo "No Gitleaks findings in current tree or scanned history."
 
       - name: Retain inspectable SYPHON CI evidence
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
