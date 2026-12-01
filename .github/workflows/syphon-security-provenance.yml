@@ -114,11 +114,9 @@ jobs:
           IMAGE="zricethezav/gitleaks@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4"
           docker run --rm -v "$PWD:/path" "$IMAGE" detect \
             --source=/path --no-git --no-banner --redact --config /path/.gitleaks.toml \
-            --exclude gitleaks-history.json --exclude gitleaks-current.json \
             --report-format json --report-path /path/gitleaks-current.json --exit-code 0
           docker run --rm -v "$PWD:/path" "$IMAGE" detect \
             --source=/path --no-banner --redact --config /path/.gitleaks.toml \
-            --exclude gitleaks-history.json --exclude gitleaks-current.json \
             --report-format json --report-path /path/gitleaks-history.json --exit-code 0
           node <<'NODE'
           const fs = require("node:fs");
