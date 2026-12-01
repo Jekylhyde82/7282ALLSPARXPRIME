@@ -50,3 +50,12 @@ test("Destroyer engagement scope schema rejects excess request rates and concurr
   invalid.controls.maxConcurrency = 4;
   assert.equal(validate(invalid), false);
 });
+
+test("Destroyer scope schema enforces ISO-8601 date-time strings", () => {
+  const invalidStart = structuredClone(scope);
+  invalidStart.startsAt = "not-a-date";
+  assert.equal(validate(invalidStart), false);
+  const invalidExpiry = structuredClone(scope);
+  invalidExpiry.expiresAt = "2026-12-02";
+  assert.equal(validate(invalidExpiry), false);
+});
