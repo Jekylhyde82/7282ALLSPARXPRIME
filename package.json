@@ -20,7 +20,8 @@
     "test:starwire": "node --test tests/starwire-*.test.mjs",
     "test:capabilities": "node --test tests/capability-*.test.mjs tests/source-repository-record.test.mjs tests/repository-snapshot-acquirer.test.mjs tests/improvement-assessment.test.mjs tests/continuous-improvement-pipeline.test.mjs",
     "test:performance-lab": "node --test tests/performance-lab.test.mjs",
-    "test:agent-evals": "node --test tests/verification-agent.test.mjs && npx --yes promptfoo@0.125.1 eval -c promptfooconfig.yaml --no-cache -o /tmp/allsparx-promptfoo-results.json"
+    "test:agent-evals": "node --test tests/verification-agent.test.mjs && npx --yes promptfoo@0.125.1 eval -c promptfooconfig.yaml --no-cache -o /tmp/allsparx-promptfoo-results.json",
+    "test:destroyer": "node --test tests/destroyer-scope.test.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",

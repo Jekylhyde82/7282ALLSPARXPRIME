@@ -76,3 +76,13 @@ Before any operational promotion, require:
 - Rollback, incident handling and change-control records.
 
 No component is promoted from proposed to implemented, tested or verified without corresponding artefacts and results.
+
+## 8. First executable implementation slice
+
+The recovery branch now contains a non-executable planning foundation:
+
+- `src/agents/destroyer/scope-validator.mjs` validates explicit target allowlists, written-authorization references, evidence hashes, engagement windows, permitted operation classes, rate/concurrency bounds, emergency-stop procedures and stop conditions.
+- `src/agents/destroyer/engagement-planner.mjs` creates a structured offensive assessment plan only when the scope envelope passes deterministic validation.
+- `tests/destroyer-scope.test.mjs` covers missing authorization references, wildcard and non-HTTPS targets, expired/overlong windows, disallowed operations, lab-only controlled exploit validation, rate limits, stop conditions and non-executable output.
+
+**Important:** a structurally valid authorization reference is not independently authenticated by this module. The resulting state is `PROPOSED_NOT_AUTHORIZED`; execution remains disabled. A separate trusted authorization service and signed evidence verification are required before any operational runner can exist.
