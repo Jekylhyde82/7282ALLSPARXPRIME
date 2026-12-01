@@ -37,7 +37,7 @@ test("Destroyer engagement scope schema rejects missing authorization evidence",
 });
 
 test("Destroyer engagement scope schema rejects wildcard and non-HTTPS targets", () => {
-  for (const target of ["https://*.example.test", "http://lab.example.test"]) {
+  for (const target of ["https://*.example.test", "http://lab.example.test", "https://user:pass@example.test"]) {
     const invalid = structuredClone(scope);
     invalid.targets = [target];
     assert.equal(validate(invalid), false);
