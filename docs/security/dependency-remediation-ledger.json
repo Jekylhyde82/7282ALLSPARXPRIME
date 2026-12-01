@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "repository": "Jekylhyde82/7282ALLSPARXPRIME",
+  "baselineCommit": "f0e62213f2c86debaa940fcd9ee9563f2c122fed",
+  "remediationSourceCommit": "f0e62213f2c86debaa940fcd9ee9563f2c122fed",
+  "workflowRunId": "46711987875",
+  "generatedAt": "2026-12-01T18:13:14.331Z",
+  "policy": {
+    "unresolvedHigh": 0,
+    "unresolvedCritical": 0,
+    "auditScope": "all dependencies and production dependencies"
+  },
+  "baseline": {
+    "counts": {
+      "info": 0,
+      "low": 2,
+      "moderate": 3,
+      "high": 0,
+      "critical": 1,
+      "total": 6
+    },
+    "advisories": [
+      {
+        "package": "astro",
+        "severity": "moderate",
+        "title": "Astro: Image endpoint in @astrojs/node can read files from a case-variant sibling of the output directory on case-sensitive filesystems",
+        "url": "https://github.com/advisories/GHSA-r3h5-4585-7x3w",
+        "vulnerableVersions": ">=5.14.3 <=7.4.6",
+        "patchedVersions": ">=7.4.7"
+      },
+      {
+        "package": "astro",
+        "severity": "low",
+        "title": "Astro: XSS via attribute injection in dynamic tag names",
+        "url": "https://github.com/advisories/GHSA-mh32-jxcr-mh9f",
+        "vulnerableVersions": "<=7.4.4",
+        "patchedVersions": ">=7.4.5"
+      },
+      {
+        "package": "cross-spawn",
+        "severity": "critical",
+        "title": "cross-spawn: Command injection on Windows when spawning batch files",
+        "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+        "vulnerableVersions": ">=7.0.0 <7.1.0",
+        "patchedVersions": ">=7.1.0"
+      },
+      {
+        "package": "fast-xml-parser",
+        "severity": "low",
+        "title": "fast-xml-parser: Quadratic CPU consumption scanning unterminated stop-node tags",
+        "url": "https://github.com/advisories/GHSA-474x-hrwr-fgx4",
+        "vulnerableVersions": "<=5.11.2",
+        "patchedVersions": ">=5.12.0"
+      },
+      {
+        "package": "minimatch",
+        "severity": "moderate",
+        "title": "minimatch has potential denial of service via globparts amplification",
+        "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "vulnerableVersions": ">=7.0.0 <11.0.1",
+        "patchedVersions": ">=11.0.1"
+      },
+      {
+        "package": "postcss-selector-parser",
+        "severity": "moderate",
+        "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+        "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+        "vulnerableVersions": "<6.1.5",
+        "patchedVersions": ">=6.1.5"
+      }
+    ]
+  },
+  "remediated": {
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 0,
+      "critical": 0,
+      "total": 1
+    },
+    "advisories": [
+      {
+        "package": "postcss-selector-parser",
+        "severity": "moderate",
+        "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+        "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+        "vulnerableVersions": "<6.1.5",
+        "patchedVersions": ">=6.1.5"
+      }
+    ]
+  },
+  "delta": {
+    "info": 0,
+    "low": -2,
+    "moderate": -2,
+    "high": 0,
+    "critical": -1,
+    "total": -5
+  }
+}
