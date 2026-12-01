@@ -98,8 +98,13 @@ jobs:
 
       - name: Install and run GitHub Actions security policy analyzer
         run: |
-          cargo install zizmor --locked
-          zizmor .github/workflows
+          ZIZMOR_ARCHIVE="$RUNNER_TEMP/zizmor.tar.gz"
+          curl -fsSL "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz" -o "$ZIZMOR_ARCHIVE"
+          echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $ZIZMOR_ARCHIVE" | sha256sum --check
+          tar -xzf "$ZIZMOR_ARCHIVE" -C "$RUNNER_TEMP" zizmor
+          chmod +x "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor" --version
+          "$RUNNER_TEMP/zizmor" .github/workflows
 
       - name: Scan repository history for exposed secrets
         run: |
