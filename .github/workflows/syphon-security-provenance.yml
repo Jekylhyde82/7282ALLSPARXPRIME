@@ -160,6 +160,24 @@ jobs:
           pnpm check
           pnpm build
 
+      - name: Enforce secret scan result
+        if: always()
+        env:
+          HISTORY_COUNT: ${{ steps.gitleaks.outputs.history_count }}
+          CURRENT_COUNT: ${{ steps.gitleaks.outputs.current_count }}
+          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+        run: |
+          if [ "$GITLEAKS_OUTCOME" != "success" ]; then
+            echo "Gitleaks scan failed to complete; refusing release."
+            exit 1
+          fi
+          if [ "${HISTORY_COUNT:-1}" -gt 0 ] || [ "${CURRENT_COUNT:-1}" -gt 0 ]; then
+            echo "Gitleaks findings remain: history=$HISTORY_COUNT current=$CURRENT_COUNT"
+            echo "Review the redacted gitleaks-redacted-reports artifact; do not suppress unverified findings."
+            exit 1
+          fi
+          echo "No Gitleaks findings in current tree or scanned history."
+
       - name: Create commit-bound evidence manifest and source bundle
         id: evidence
         shell: bash
@@ -201,24 +219,6 @@ jobs:
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: dist/syphon-evidence/ci-evidence.json
-
-      - name: Enforce secret scan result
-        if: always()
-        env:
-          HISTORY_COUNT: ${{ steps.gitleaks.outputs.history_count }}
-          CURRENT_COUNT: ${{ steps.gitleaks.outputs.current_count }}
-          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
-        run: |
-          if [ "$GITLEAKS_OUTCOME" != "success" ]; then
-            echo "Gitleaks scan failed to complete; refusing release."
-            exit 1
-          fi
-          if [ "${HISTORY_COUNT:-1}" -gt 0 ] || [ "${CURRENT_COUNT:-1}" -gt 0 ]; then
-            echo "Gitleaks findings remain: history=$HISTORY_COUNT current=$CURRENT_COUNT"
-            echo "Review the redacted gitleaks-redacted-reports artifact; do not suppress unverified findings."
-            exit 1
-          fi
-          echo "No Gitleaks findings in current tree or scanned history."
 
       - name: Retain inspectable SYPHON CI evidence
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
