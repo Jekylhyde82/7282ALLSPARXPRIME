@@ -14,12 +14,14 @@
     "clean:pagefind": "rm -rf public/pagefind",
     "check": "astro check",
     "format": "prettier -w ./src",
-    "test:syphon": "node --test tests/syphon-runtime.test.mjs tests/syphon-provider-routing.test.mjs tests/allsparx-gateway.test.mjs tests/syphon-evidence-export.test.mjs",
-    "test:all": "node --test tests/*.test.mjs",
+    "test:syphon": "node --test tests/syphon-runtime.test.mjs tests/syphon-provider-routing.test.mjs tests/allsparx-gateway.test.mjs tests/syphon-evidence-export.test.mjs tests/verification-agent.test.mjs",
+    "test:all": "node --test tests/*.test.mjs && pnpm test:agent-evals",
     "test:afi-om": "node --test tests/afi-om-fusion.test.mjs",
     "test:starwire": "node --test tests/starwire-*.test.mjs",
     "test:capabilities": "node --test tests/capability-*.test.mjs tests/source-repository-record.test.mjs tests/repository-snapshot-acquirer.test.mjs tests/improvement-assessment.test.mjs tests/continuous-improvement-pipeline.test.mjs",
-    "test:performance-lab": "node --test tests/performance-lab.test.mjs"
+    "test:performance-lab": "node --test tests/performance-lab.test.mjs",
+    "test:agent-evals": "node --test tests/verification-agent.test.mjs && npx --yes promptfoo@0.125.1 eval -c promptfooconfig.yaml --no-cache -o /tmp/allsparx-promptfoo-results.json",
+    "test:destroyer": "node --test tests/destroyer-scope.test.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",
@@ -81,7 +83,8 @@
     "overrides": {
       "zod": "4.6.6",
       "motion-dom": "12.4.5",
-      "motion-utils": "12.0.0"
+      "motion-utils": "12.0.0",
+      "postcss-selector-parser": "6.1.6"
     }
   }
 }

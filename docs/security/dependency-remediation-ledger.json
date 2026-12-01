@@ -97,5 +97,6 @@
     "high": 0,
     "critical": -1,
     "total": -5
-  }
+  },
+  "importNote": "Imported as provenance evidence from gamma/ci-validation. Its original audit still recorded one moderate postcss-selector-parser advisory; the recovery branch adds a 6.1.6 override and requires a fresh audit before declaring zero advisories."
 }
