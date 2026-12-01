@@ -1,0 +1,22 @@
+title = "Universal Engine / Engineer secret scanning policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The historical STARWIRE source manifest stores Git commit and blob object IDs as 40-character hexadecimal strings. Gitleaks sourcegraph-access-token falsely matches 39-character slices of those hashes. This exception is limited to that exact file, rule and hash shape."
+condition = "AND"
+paths = [
+  '''docs/starwire/source-snapshots/2026-11-25-source-manifest\.tsv$''',
+]
+regexes = [
+  '''^[0-9a-f]{39,40}$''',
+]
+rules = ["sourcegraph-access-token"]
+
+[[allowlists]]
+description = "Generated redacted Gitleaks reports are output artifacts, not source inputs to subsequent scans."
+paths = [
+  '''gitleaks-history\.json$''',
+  '''gitleaks-current\.json$''',
+]

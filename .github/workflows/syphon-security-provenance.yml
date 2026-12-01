@@ -1,0 +1,229 @@
+name: SYPHON security and provenance gates
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syphon-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-and-provenance:
+    name: Secret, dependency, regression and provenance gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out exact source commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 10.8.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.4'
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Capture complete dependency audit report
+        id: dependency-audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p dist/syphon-audit
+          set +e
+          pnpm audit --json > dist/syphon-audit/pnpm-audit.json
+          audit_exit_code=$?
+          set -e
+          printf '%s\n' "$audit_exit_code" > dist/syphon-audit/pnpm-audit-exit-code.txt
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const report = JSON.parse(readFileSync("dist/syphon-audit/pnpm-audit.json", "utf8"));
+          const metadata = report.metadata?.vulnerabilities ?? {};
+          const summary = {
+            repository: process.env.GITHUB_REPOSITORY,
+            commit: process.env.GITHUB_SHA,
+            auditCommand: "pnpm audit --json",
+            exitCode: Number(readFileSync("dist/syphon-audit/pnpm-audit-exit-code.txt", "utf8").trim()),
+            counts: {
+              total: metadata.total ?? null,
+              info: metadata.info ?? null,
+              low: metadata.low ?? null,
+              moderate: metadata.moderate ?? null,
+              high: metadata.high ?? null,
+              critical: metadata.critical ?? null
+            },
+            advisories: (report.advisories ? Object.values(report.advisories) : []).map((item) => ({
+              id: item.id,
+              title: item.title,
+              module_name: item.module_name,
+              severity: item.severity,
+              vulnerable_versions: item.vulnerable_versions,
+              patched_versions: item.patched_versions,
+              url: item.url,
+              findings: item.findings ?? []
+            }))
+          };
+          writeFileSync("dist/syphon-audit/remediation-ledger.json", JSON.stringify(summary, null, 2) + "\n", { flag: "wx" });
+          NODE
+
+      - name: Retain raw dependency audit and vulnerability ledger
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: syphon-dependency-audit-${{ github.sha }}
+          path: dist/syphon-audit/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Enforce dependency vulnerability threshold
+        run: pnpm audit --audit-level moderate
+
+      - name: Install and run GitHub Actions security policy analyzer
+        run: |
+          ZIZMOR_ARCHIVE="$RUNNER_TEMP/zizmor.tar.gz"
+          curl -fsSL "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz" -o "$ZIZMOR_ARCHIVE"
+          echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $ZIZMOR_ARCHIVE" | sha256sum --check
+          tar -xzf "$ZIZMOR_ARCHIVE" -C "$RUNNER_TEMP" zizmor
+          chmod +x "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor" --version
+          "$RUNNER_TEMP/zizmor" .github/workflows
+
+      - name: Scan current tree and full Git history for exposed secrets
+        id: gitleaks
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          IMAGE="zricethezav/gitleaks@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4"
+          docker run --rm -v "$PWD:/path" "$IMAGE" detect \
+            --source=/path --no-git --no-banner --redact --config /path/.gitleaks.toml \
+            --report-format json --report-path /path/gitleaks-current.json --exit-code 0
+          docker run --rm -v "$PWD:/path" "$IMAGE" detect \
+            --source=/path --no-banner --redact --config /path/.gitleaks.toml \
+            --report-format json --report-path /path/gitleaks-history.json --exit-code 0
+          node <<'NODE'
+          const fs = require("node:fs");
+          const summarize = (name) => {
+            const rows = JSON.parse(fs.readFileSync(name, "utf8"));
+            const rules = {};
+            const files = {};
+            for (const row of rows) {
+              rules[row.RuleID] = (rules[row.RuleID] || 0) + 1;
+              files[row.File] = (files[row.File] || 0) + 1;
+            }
+            const topRules = Object.entries(rules).sort((a,b) => b[1]-a[1]).slice(0,20);
+            const topFiles = Object.entries(files).sort((a,b) => b[1]-a[1]).slice(0,30);
+            console.log(JSON.stringify({report:name,count:rows.length,topRules,topFiles}, null, 2));
+            return rows.length;
+          };
+          const history = summarize("gitleaks-history.json");
+          const current = summarize("gitleaks-current.json");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `history_count=${history}\ncurrent_count=${current}\n`);
+          NODE
+
+      - name: Retain redacted Gitleaks reports
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: gitleaks-redacted-reports
+          path: |
+            gitleaks-history.json
+            gitleaks-current.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Run SYPHON security, tamper and fault-path regression suite
+        run: pnpm test:syphon
+
+      - name: Validate Cloudflare Worker bundle without deployment
+        run: npx --yes wrangler@4 deploy --dry-run --config workers/allsparx-gateway/wrangler.toml
+
+      - name: Run Astro checks and production build
+        run: |
+          pnpm check
+          pnpm build
+
+      - name: Enforce secret scan result
+        if: always()
+        env:
+          HISTORY_COUNT: ${{ steps.gitleaks.outputs.history_count }}
+          CURRENT_COUNT: ${{ steps.gitleaks.outputs.current_count }}
+          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+        run: |
+          if [ "$GITLEAKS_OUTCOME" != "success" ]; then
+            echo "Gitleaks scan failed to complete; refusing release."
+            exit 1
+          fi
+          if [ "${HISTORY_COUNT:-1}" -gt 0 ] || [ "${CURRENT_COUNT:-1}" -gt 0 ]; then
+            echo "Gitleaks findings remain: history=$HISTORY_COUNT current=$CURRENT_COUNT"
+            echo "Review the redacted gitleaks-redacted-reports artifact; do not suppress unverified findings."
+            exit 1
+          fi
+          echo "No Gitleaks findings in current tree or scanned history."
+
+      - name: Create commit-bound evidence manifest and source bundle
+        id: evidence
+        shell: bash
+        run: |
+          mkdir -p dist/syphon-evidence
+          git archive --format=tar.gz --output=dist/syphon-evidence/allsparx-source.tar.gz HEAD
+          SOURCE_SHA256="$(sha256sum dist/syphon-evidence/allsparx-source.tar.gz | cut -d ' ' -f 1)"
+          export SOURCE_SHA256
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
+          const manifest = {
+            schema: "allsparx-syphon-ci-evidence-v1",
+            repository: process.env.GITHUB_REPOSITORY,
+            commit: process.env.GITHUB_SHA,
+            workflow: process.env.GITHUB_WORKFLOW,
+            workflowRunId: process.env.GITHUB_RUN_ID,
+            workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            event: process.env.GITHUB_EVENT_NAME,
+            sourceBundle: "allsparx-source.tar.gz",
+            sourceBundleSha256: process.env.SOURCE_SHA256,
+            gates: {
+              secretScan: "passed",
+              dependencyAudit: "passed",
+              syphonRegressionAndFaultPaths: "passed",
+              cloudflareDryRun: "passed",
+              astroCheck: "passed",
+              productionBuild: "passed"
+            },
+            statement: "These results describe this workflow run only; they do not establish live deployment, external ledger retention, independent signer custody, or recovery readiness."
+          };
+          writeFileSync("dist/syphon-evidence/ci-evidence.json", JSON.stringify(manifest, null, 2) + "\n", { flag: "wx" });
+          NODE
+      - name: Attest source bundle provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: dist/syphon-evidence/allsparx-source.tar.gz
+
+      - name: Attest SYPHON CI evidence manifest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: dist/syphon-evidence/ci-evidence.json
+
+      - name: Retain inspectable SYPHON CI evidence
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: syphon-ci-evidence-${{ github.sha }}
+          path: dist/syphon-evidence/
+          if-no-files-found: error
+          retention-days: 90

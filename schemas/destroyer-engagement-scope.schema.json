@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudcredits.io/schemas/destroyer-engagement-scope.schema.json",
+  "title": "THE DESTROYER Gamma engagement scope",
+  "description": "A non-executable, explicit scope envelope for independent review. This schema does not authenticate permission or authorise execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "engagementId",
+    "requestedBy",
+    "environment",
+    "authorizationReference",
+    "authorizationEvidence",
+    "startsAt",
+    "expiresAt",
+    "targets",
+    "operations",
+    "controls",
+    "approval"
+  ],
+  "properties": {
+    "engagementId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,95}$"
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "environment": {
+      "enum": [
+        "lab",
+        "staging",
+        "production"
+      ]
+    },
+    "authorizationReference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "authorizationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "sha256"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        }
+      }
+    },
+    "startsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^https://[^*/\\s@]+(?:/[^\\s]*)?$"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "passive_recon",
+          "attack_surface_mapping",
+          "authentication_boundary_review",
+          "authorisation_boundary_review",
+          "input_validation_review",
+          "rate_limit_review",
+          "business_logic_review",
+          "controlled_exploit_validation",
+          "evidence_capture"
+        ]
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxRequestsPerMinute",
+        "maxConcurrency",
+        "emergencyStop",
+        "stopConditions"
+      ],
+      "properties": {
+        "maxRequestsPerMinute": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "maxConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "emergencyStop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "stopConditions": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approver",
+        "reference"
+      ],
+      "properties": {
+        "approver": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

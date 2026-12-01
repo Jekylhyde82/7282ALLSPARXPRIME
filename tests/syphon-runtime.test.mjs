@@ -8,7 +8,8 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText;
 const runtimeUrl = `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
-const { runAllsparxPrimeTask } = await import(runtimeUrl);
+const { runAllsparxPrimeTask: runRuntime } = await import(runtimeUrl);
+const runAllsparxPrimeTask = (...args) => runRuntime(args[0], args[1], args[2] ?? "auto", "test-access-token", args[3] ?? []);
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 function jsonResponse(body, init = {}) {
@@ -24,8 +25,8 @@ test("rejects non-local HTTP endpoints before making a request", async () => {
   assert.equal(called, false);
 });
 test("rejects endpoint URL credentials and fragments", async () => {
-  await assert.rejects(runAllsparxPrimeTask("find credits", "https://user:pass@example.com/ai"), /must not contain URL credentials or a fragment/);
-  await assert.rejects(runAllsparxPrimeTask("find credits", "https://example.com/ai#token"), /must not contain URL credentials or a fragment/);
+  await assert.rejects(runAllsparxPrimeTask("find credits", "https://user:pass@example.com/ai"), /must not contain credentials or a fragment/);
+  await assert.rejects(runAllsparxPrimeTask("find credits", "https://example.com/ai#token"), /must not contain credentials or a fragment/);
 });
 test("sends one POST, rejects redirects, and accepts valid bounded JSON", async () => {
   let captured;
@@ -33,11 +34,57 @@ test("sends one POST, rejects redirects, and accepts valid bounded JSON", async 
   const result = await runAllsparxPrimeTask("find credits", "https://example.com/ai");
   assert.equal(captured.method, "POST");
   assert.equal(captured.redirect, "error");
-  assert.deepEqual(JSON.parse(captured.body), { prompt: "find credits" });
+  assert.equal(captured.headers.Authorization, "Bearer test-access-token");
+  assert.deepEqual(JSON.parse(captured.body), {
+    prompt: "find credits", task: "startup-deal-recommendation", provider: "auto", contractVersion: 1, catalog: [],
+  });
   assert.equal(result.summary, "Found.");
   assert.deepEqual(result.programs, [{ title: "Starter" }]);
   assert.equal(result.evidence.verified, false);
 });
+test("records the actual provider reported by the gateway", async () => {
+  globalThis.fetch = async () => jsonResponse({ summary: "Routed.", programs: [], provider: "anthropic" });
+  const result = await runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask", "auto");
+  assert.equal(result.evidence.provider, "anthropic");
+  assert.equal(result.evidence.requestedProvider, "auto");
+});
+
+test("rejects an unknown provider in the gateway response", async () => {
+  globalThis.fetch = async () => jsonResponse({ summary: "Routed.", programs: [], provider: "unknown-vendor" });
+  await assert.rejects(runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask"), /invalid response format/);
+});
+
+test("sends an explicit provider preference without silently changing it", async () => {
+  let payload;
+  globalThis.fetch = async (_url, options) => { payload = JSON.parse(options.body); return jsonResponse({ summary: "Selected.", provider: "google" }); };
+  const result = await runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask", "google");
+  assert.equal(payload.provider, "google");
+  assert.equal(result.evidence.requestedProvider, "google");
+});
+
+test("rejects a gateway that silently substitutes a different provider", async () => {
+  globalThis.fetch = async () => jsonResponse({ summary: "Wrong provider.", programs: [], provider: "anthropic" });
+  await assert.rejects(
+    runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask", "google"),
+    /did not honor the explicitly selected provider/,
+  );
+});
+
+test("requires actual provider identity for explicit provider selection", async () => {
+  globalThis.fetch = async () => jsonResponse({ summary: "Provider omitted.", programs: [] });
+  await assert.rejects(
+    runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask", "google"),
+    /did not honor the explicitly selected provider/,
+  );
+});
+
+test("rejects unsupported provider preferences before making a request", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; return jsonResponse({ summary: "unexpected" }); };
+  await assert.rejects(runAllsparxPrimeTask("find credits", "https://gateway.example/v1/ask", "mystery"), /Unsupported AI provider preference/);
+  assert.equal(called, false);
+});
+
 test("rejects a response with a non-JSON content type", async () => {
   globalThis.fetch = async () => new Response("not json", { headers: { "content-type": "text/plain" } });
   await assert.rejects(runAllsparxPrimeTask("find credits", "https://example.com/ai"), /did not return JSON/);
@@ -76,7 +123,7 @@ test("allows localhost HTTP for development", async () => {
 test("does not expose provider-supplied error details", async () => {
   globalThis.fetch = async () => jsonResponse({ message: "internal-token=secret" }, { status: 400 });
   await assert.rejects(runAllsparxPrimeTask("find credits", "https://example.com/ai"), (error) => {
-    assert.equal(error.message, "The AI service could not complete this request.");
+    assert.equal(error.message, "The ALLSPARX gateway could not complete this request.");
     assert.equal(error.message.includes("secret"), false);
     return true;
   });
@@ -88,4 +135,11 @@ test("rejects JSON-like but invalid media types", async () => {
 test("accepts a structured-suffix JSON media type", async () => {
   globalThis.fetch = async () => new Response('{"summary":"vendor JSON","programs":[]}', { headers: { "content-type": "application/vnd.allsparx+json; charset=utf-8" } });
   assert.equal((await runAllsparxPrimeTask("find credits", "https://example.com/ai")).summary, "vendor JSON");
+});
+
+test("requires an access token before sending a gateway request", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; return jsonResponse({ summary: "unexpected" }); };
+  await assert.rejects(runRuntime("find credits", "https://gateway.example/v1/ask", "auto", ""), /Sign in before/);
+  assert.equal(called, false);
 });

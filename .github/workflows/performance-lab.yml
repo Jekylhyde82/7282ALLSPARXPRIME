@@ -1,0 +1,45 @@
+name: Performance Lab Validation
+
+on:
+  pull_request:
+    paths:
+      - "tools/performance-lab/**"
+      - "tests/performance-lab.test.mjs"
+      - ".github/workflows/performance-lab.yml"
+  push:
+    branches:
+      - "engineering/performance-lab-foundation"
+    paths:
+      - "tools/performance-lab/**"
+      - "tests/performance-lab.test.mjs"
+      - ".github/workflows/performance-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 10.8.1
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22.23.4"
+          cache: pnpm
+      - name: Install locked project dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify lockfile-pinned JSON Schema validator
+        run: node -e 'const v=require("./node_modules/ajv/package.json").version; if (v !== "8.20.0") process.exit(1); console.log("AJV", v)'
+      - name: Run Performance Lab tests
+        run: node --test tests/performance-lab.test.mjs
+      - name: Validate benchmark case definitions
+        run: node -e "const c=require('./tools/performance-lab/cases.json'); if(c.cases.length!==5 || new Set(c.cases.map(x=>x.id)).size!==5) process.exit(1); console.log('Five unique benchmark cases validated.')"
+      - name: Validate 30-row trial matrix and isolation gates
+        run: node tools/performance-lab/runner.mjs validate-matrix tools/performance-lab/evidence/trial-matrix.csv
