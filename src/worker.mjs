@@ -203,6 +203,11 @@ export async function handleRequest(request, env) {
   }
   const limit = await env.USER_RATE_LIMITER.limit({ key: userId });
   if (!limit.success) return json({ error: "rate_limited" }, 429, { ...cors, "retry-after": "60" });
+  const contentType = request.headers.get("content-type") || "";
+  const mediaType = contentType.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(mediaType)) {
+    return json({ error: "unsupported_media_type" }, 415, cors);
+  }
   const declared = Number(request.headers.get("content-length") || "0");
   if (declared > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413, cors);
   let raw;
