@@ -188,7 +188,9 @@ export async function captureSyphonSource(
     } catch {
       return fail("SYPHON source returned invalid UTF-8 content.");
     }
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const digestInput = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(digestInput).set(bytes);
+    const digest = await crypto.subtle.digest("SHA-256", digestInput);
     const retrievedAt = new Date(currentTime).toISOString();
     return {
       schemaVersion: 1,
