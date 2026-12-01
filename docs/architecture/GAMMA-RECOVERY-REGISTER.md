@@ -3,6 +3,7 @@
 **Repository:** Jekylhyde82/7282ALLSPARXPRIME  
 **Recovery branch:** gamma/the-destroyer-recovery  
 **Initial recovery commit:** 1623d6f4264c372bda8f3b7ceb841c8630664049  
+**Latest recorded checkpoint:** a088d511afd44eccc06f4e17a1f7d45f00d27d69  
 **Purpose:** preserve and consolidate Universal Engine / Engineer implementation work found across existing feature branches without changing main.
 
 ## Recovered code workstreams
@@ -14,6 +15,8 @@
 - Acquisition governance: capability candidate catalogue, acquisition register, intrinsic contracts, research report and validator.
 - UCIOA: capability contract and integration/orchestration specification.
 - GENESIS Performance Lab: schemas, trial runner, calibration plan, evidence ledger and tests.
+- Independent verification foundation: deterministic evidence-claim verifier, Promptfoo Echo baseline and dedicated evaluation workflow.
+- THE DESTROYER Gamma: specialist identity specification, non-executable engagement planner, scope validator, JSON Schema and unit tests.
 
 ## Source branch families
 
@@ -135,8 +138,15 @@ Preserve the exact construction: **MASTER – TERRA – COSMIC**. No internal de
 
 ## Verification status
 
-- Source recovery: performed for the listed branch snapshots.
-- Integration branch: created; 100 changed files in the initial recovery commit.
-- Performance Lab CI: passed on the initial recovery commit.
-- Full integration CI: initial runs failed at frozen-lockfile validation because the root AJV importer entry was missing. The importer has been corrected and new workflows triggered; final results must be read from GitHub Actions.
-- Production readiness: NO-GO until the complete test suite, dependency remediation, independent security review, signer custody, external evidence retention, backup/restore, provider live tests, monitoring and rollback are evidenced.
+- Source recovery: performed for the listed architecture and implementation branch families; original branches remain intact.
+- Integration branch: created; 100 changed files in the initial recovery commit, followed by additional implementation, schema, test and security-gate commits.
+- Automated regression: 250 tests passed on a tested revision before the final Destroyer/schema additions.
+- AFI OM: fusion contract and regression tests passed on a tested revision.
+- SYPHON baseline: tests, Astro validation and production build passed on a tested revision.
+- Performance Lab: validation passed on a tested revision.
+- Independent verification: deterministic verifier and Promptfoo Echo baseline added; final evaluation run is pending.
+- THE DESTROYER: scope validator and non-executable plan builder implemented with schema and tests. A structurally valid permission reference is not independently authenticated; execution remains disabled.
+- Dependency remediation: the gated remediation workflow passed on the validation branch, removing the recorded critical/high advisories. Its imported evidence recorded one remaining moderate postcss-selector-parser advisory. The recovery branch now pins an override to 6.1.6 and runs a fresh moderate-threshold audit.
+- Nine-stage pipeline: Stages 1–3 and their gates passed on an earlier tested revision. Subsequent commits cancelled that run; the complete pipeline must pass again on the final commit.
+- Security/provenance: Gitleaks, Zizmor, Cloudflare dry-run, audit and build-attestation workflow added; final run pending.
+- Production readiness: **NO-GO** until the full test suite, fresh moderate-threshold audit, independent security review, signer custody, external evidence retention, backup/restore, live Supabase/provider configuration, live endpoint tests, monitoring and rollback are evidenced.
