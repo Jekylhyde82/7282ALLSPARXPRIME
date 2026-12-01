@@ -4,12 +4,16 @@ on:
   pull_request_review:
     types: [submitted]
 
+permissions:
+  pull-requests: write
+
 jobs:
   label:
     if: github.event.review.state == 'approved'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions-ecosystem/action-add-labels@v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          labels: hacktoberfest-accepted
+      - name: Apply accepted label using GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr edit "$PR_URL" --add-label "hacktoberfest-accepted"

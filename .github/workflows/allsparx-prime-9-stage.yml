@@ -18,13 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 10.8.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22.23.4"
           cache: pnpm
@@ -37,7 +38,7 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Record stage evidence
         run: node scripts/allsparx-pipeline-evidence.mjs write stage-1 PASS source-sha-locked-dependencies-baseline-files
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-1
           path: .allsparx-evidence/stage-1.json
@@ -52,10 +53,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-1
           path: evidence
@@ -66,8 +68,9 @@ jobs:
     needs: verify-1
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
       - name: Validate architecture and evidence components
         run: |
@@ -80,7 +83,7 @@ jobs:
           test -s scripts/verify-evidence-export.mjs
           test -s scripts/verify-evidence-checkpoint.mjs
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-2 PASS architecture-contracts-trust-boundaries-evidence-ledger
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-2
           path: .allsparx-evidence/stage-2.json
@@ -95,10 +98,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-2
           path: evidence
@@ -110,13 +114,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 10.8.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22.23.4"
           cache: pnpm
@@ -128,7 +133,7 @@ jobs:
       - name: Validate Worker bundle without deployment
         run: npx --yes wrangler@4 deploy --dry-run --config workers/allsparx-gateway/wrangler.toml
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-3 PASS syphon-contracts-gateway-contracts-worker-bundle-dry-run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-3
           path: .allsparx-evidence/stage-3.json
@@ -143,10 +148,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-3
           path: evidence
@@ -158,13 +164,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 10.8.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22.23.4"
           cache: pnpm
@@ -174,7 +181,7 @@ jobs:
           pnpm check
           pnpm build
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-4 PASS astro-type-content-checks-production-build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-4
           path: .allsparx-evidence/stage-4.json
@@ -189,10 +196,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-4
           path: evidence
@@ -204,13 +212,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 10.8.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22.23.4"
           cache: pnpm
@@ -225,7 +234,7 @@ jobs:
             exit 1
           fi
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-5 PASS production-dependency-audit-conflict-marker-check
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-5
           path: .allsparx-evidence/stage-5.json
@@ -240,10 +249,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-5
           path: evidence
@@ -255,13 +265,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 10.8.1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22.23.4"
           cache: pnpm
@@ -274,7 +285,7 @@ jobs:
           node --check scripts/verify-evidence-checkpoint.mjs
           node --check scripts/sign-evidence-checkpoint.mjs
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-6 PASS regression-suite-evidence-export-tests-checkpoint-tooling-syntax
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-6
           path: .allsparx-evidence/stage-6.json
@@ -289,10 +300,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-6
           path: evidence
@@ -304,8 +316,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
       - name: Validate staging controls are defined (not deployed)
         run: |
@@ -315,7 +328,7 @@ jobs:
           grep -q 'workflow_dispatch:' .github/workflows/syphon-live-endpoint-verification.yml
           grep -q 'Gate status: NO-GO' docs/ALLSPARX-DEPLOYMENT-READINESS.md
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-7 PASS staging-controls-defined-live-deployment-not-claimed
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-7
           path: .allsparx-evidence/stage-7.json
@@ -330,10 +343,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-7
           path: evidence
@@ -347,10 +361,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           pattern: allsparx-stage-*
           path: evidence
@@ -362,7 +377,7 @@ jobs:
           done
           grep -q 'Gate status: NO-GO' docs/ALLSPARX-DEPLOYMENT-READINESS.md
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-8 PASS prior-stage-evidence-integrity-cross-stage-provenance-no-go-preserved
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-8
           path: .allsparx-evidence/stage-8.json
@@ -377,10 +392,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-8
           path: evidence
@@ -393,8 +409,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
       - name: Enforce deployment hold until external blockers close
         run: |
@@ -403,7 +420,7 @@ jobs:
           grep -q 'backup and restore exercises' docs/ALLSPARX-DEPLOYMENT-READINESS.md
           echo "NO-GO preserved: this workflow does not deploy or authorize production."
       - run: node scripts/allsparx-pipeline-evidence.mjs write stage-9 HOLD release-hold-live-secrets-unverified-approval-pending
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: allsparx-stage-9
           path: .allsparx-evidence/stage-9.json
@@ -418,10 +435,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: allsparx-stage-9
           path: evidence
