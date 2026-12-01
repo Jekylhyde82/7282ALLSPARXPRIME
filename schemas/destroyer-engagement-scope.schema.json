@@ -74,7 +74,6 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "format": "uri",
         "pattern": "^https://"
       }
     },
